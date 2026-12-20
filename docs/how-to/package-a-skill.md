@@ -1,6 +1,6 @@
 # Package a skill
 
-Package each skill with a header at `share/agent-skills/<name>/SKILL.md` so the plugin can find it in conda's installed package records. One package can contain several skills, and its conda package name does not have to match any of their names.
+For a standalone skill, install the header at `share/agent-skills/<name>/SKILL.md`. If you package a Python library that already bundles a [Library Skill](https://library-skills.io/create/), keep the skill in the library's package directory. Installing a second copy under `share/agent-skills/` would create a duplicate name.
 
 ## Choose the installed layout
 
@@ -16,7 +16,7 @@ For a skill called `review-notes`, install:
 
 Optional `references/`, `scripts/`, or other companion files belong inside the skill directory. The plugin links the whole directory but does not execute its scripts. Package companion files with the header so that conda updates and removes them together.
 
-The plugin recognizes only this exact header depth and spelling. A file at `share/agent-skills/group/review-notes/SKILL.md`, or named `skill.md`, is not a candidate.
+Use the exact depth and spelling for your chosen layout. The plugin ignores `share/agent-skills/group/review-notes/SKILL.md` and files named `skill.md`. See {doc}`../reference/skill-format` for both layouts.
 
 ## Write the header and instructions
 

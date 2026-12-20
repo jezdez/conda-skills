@@ -3,7 +3,7 @@
 :::{admonition} Draft for discussion
 :class: note
 
-This is a proposal from the conda-skills project, not an accepted conda specification or CEP. It has not been endorsed by the Agent Skills, pixi-skills, or skill-forge maintainers. It does not change current tool behavior. See {doc}`../reference/skill-format` for what conda-skills accepts today.
+The conda-skills project proposes these conventions for discussion. Conda has not adopted them as a specification or CEP. The proposal carries no endorsement from the Agent Skills, pixi-skills or skill-forge maintainers. See {doc}`../reference/skill-format` for what conda-skills accepts today.
 :::
 
 ## Purpose and prior work
@@ -12,7 +12,7 @@ Define a small, shared convention so conda tools can find and distribute Agent S
 
 The starting point is Pavel Zwerschke's [pixi-skills](https://github.com/pavelzw/pixi-skills), [skill-forge](https://github.com/pavelzw/skill-forge), and [description of packaging skills](https://pavel.pink/blog/pixi-skills#creating-a-skill-package). His post also credits Moritz Wilksch as a coauthor of pixi-skills. This proposal documents that approach and identifies decisions that need agreement across implementations.
 
-The [Agent Skills specification](https://agentskills.io/specification) remains the authority for skill content. This proposal concerns its placement in conda packages, not a competing instruction format.
+[Library Skills](https://library-skills.io/create/) uses a second layout for instructions that ship with a library. Conda recipes can keep those files inside the Python package. Both layouts use the [Agent Skills specification](https://agentskills.io/specification) for skill content.
 
 ## Proposed requirements
 
@@ -20,13 +20,16 @@ In this draft, **MUST** describes a requirement for conformance, **SHOULD** a re
 
 ### Installed layout
 
-A package distributing a skill MUST install its header at this exact prefix-relative path:
+A package distributing a skill MUST install its header at one of these prefix-relative paths.
 
 ```text
 share/agent-skills/<name>/SKILL.md
+<site-packages>/<package>/.agents/skills/<name>/SKILL.md
 ```
 
-`<name>` is one directory component. A skill MUST NOT be nested another level below `share/agent-skills/`. It MAY include supporting files and directories below its own root, such as:
+The first layout works with or without Python. In the second, `<site-packages>` is the directory conda uses for the target environment's Python installation. `<package>` is the Python package directory. For example, `fastapi-core` owns the files under `fastapi/.agents/skills/fastapi/` in conda-forge's FastAPI build.
+
+`<package>` and `<name>` each occupy one directory component. A skill MAY include supporting files and directories below its own root.
 
 ```text
 share/agent-skills/review-notes/
@@ -39,13 +42,13 @@ share/agent-skills/review-notes/
 
 The package MUST record the header and every companion file it distributes in its conda file list. Companion paths and symlink targets MUST remain within the skill root, and the skill root MUST resolve within the installed environment. Packages SHOULD avoid symlinks where ordinary files suffice. Installing a skill package MUST NOT automatically copy or link its content into user or project agent directories through installation hooks.
 
-A package MAY contain several skills or combine skills with software. It MUST keep each skill's content in its own root. Two packages MUST NOT claim the same skill root in one environment. Consumers MUST report ambiguous ownership rather than silently choose one package.
+A package MAY contain several skills or combine skills with software. It MUST keep each skill's content in its own root. Two packages MUST NOT claim the same skill root in one environment. If the same name occurs in both layouts or in multiple packages, consumers MUST report the conflicting owners and paths before selecting a skill. They MUST NOT silently prefer one layout.
 
 ### Header and identity
 
 `SKILL.md` MUST be UTF-8 text with Agent Skills YAML frontmatter. Its `name` MUST match the directory name, and its `description` MUST meet the Agent Skills requirements. Additional fields retain their meaning under that specification. Consumers MUST NOT treat fields such as `allowed-tools` as permission granted by package installation.
 
-Package names and skill names are separate identifiers. A single-skill package SHOULD use `agent-skill-<name>`, following skill-forge's convention. Consumers MUST NOT require that package-name prefix to discover a recorded skill. The version associated with a packaged skill is its owning package's version and build, not the version of a library named in its instructions.
+Package names and skill names are separate identifiers. A standalone package that distributes one skill SHOULD use `agent-skill-<name>`, following skill-forge's convention. Libraries can keep their existing package names. Consumers MUST NOT require that package-name prefix to discover a recorded skill. The owning conda package supplies the skill's version and build.
 
 Package paths MUST be valid on every platform the package supports. This includes avoiding reserved Windows device names when distributing a platform-independent package. Whether to require one narrower naming profile for every platform remains an open question below.
 
@@ -81,6 +84,7 @@ These points need review with existing tool and package maintainers before adopt
 
 | Question | Proposed direction | Existing difference or tradeoff |
 |---|---|---|
+| Should every consumer support both layouts? | Recognize both when the environment provides Python. | Tools that only search `share/agent-skills/` miss skills that ship inside Python packages. |
 | Must the header contain a matching name? | Follow the Agent Skills requirement. | Pixi-skills also accepts headers without a name. Existing packages need a compatibility check before this becomes a common requirement. |
 | Should names be ASCII-only and Windows-safe everywhere? | Require portability for the package's supported platforms. | Conda-skills currently applies its ASCII pattern and Windows device-name exclusions on every platform. A universal profile would be stricter than platform-local validity. |
 | Must every consumer use package records? | Require records for a package-ownership claim. | Some tools discover skills by scanning directories. They could retain that behavior without describing every result as package-owned. |

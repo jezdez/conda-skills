@@ -15,7 +15,9 @@ from conda_skill.skills import Skill, discover
 @pytest.fixture
 def skill(prefix: Path) -> Skill:
     path = prefix / "share/agent-skills/example"
-    return Skill("example", "Example guidance", path, "agent-skill-example", "1.0")
+    return Skill(
+        "example", "Example guidance", path, "agent-skill-example", "1.0", prefix
+    )
 
 
 def test_link_roundtrip(skill: Skill, tmp_path: Path) -> None:
@@ -34,6 +36,37 @@ def test_link_roundtrip(skill: Skill, tmp_path: Path) -> None:
     assert not unlink(skill.name, root, "agents")
     assert all(path.read_bytes() == content for path, content in original.items())
     assert skill.path.is_dir()
+
+
+def test_bundled_link_after_python_upgrade(
+    prefix: Path, bundled_skill: Path, tmp_path: Path
+) -> None:
+    standalone, bundled = discover(prefix)
+    other = link(standalone, tmp_path, "claude")
+    target = link(bundled, tmp_path, "claude")
+    assert link(bundled, tmp_path, "claude") == target
+    upgraded = bundled_skill.rename(prefix / "new-location")
+    assert status(tmp_path, "claude")[1]["state"] == "broken"
+    with pytest.raises(ValueError, match="--force"):
+        unlink("fastapi", tmp_path, "claude")
+    assert target.is_symlink()
+    assert unlink("fastapi", tmp_path, "claude", force=True)
+    assert other.resolve() == standalone.path
+    assert (upgraded / "SKILL.md").is_file()
+
+
+def test_unlink_rejects_unrecorded_alias_to_bundled_skill(
+    prefix: Path, bundled_skill: Path, tmp_path: Path
+) -> None:
+    alias = prefix / "untracked/.agents/skills/fastapi"
+    alias.parent.mkdir(parents=True)
+    alias.symlink_to(bundled_skill, target_is_directory=True)
+    target = tmp_path / ".agents/skills/fastapi"
+    target.parent.mkdir(parents=True)
+    target.symlink_to(alias, target_is_directory=True)
+    with pytest.raises(ValueError, match="--force"):
+        unlink("fastapi", tmp_path, "agents")
+    assert target.readlink() == alias
 
 
 @pytest.mark.parametrize("component", ["example", "agent-skills"])

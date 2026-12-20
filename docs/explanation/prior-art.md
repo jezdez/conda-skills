@@ -12,14 +12,14 @@ The format and the distribution method are separate: Agent Skills describes the 
 
 Conda-skills is an independent implementation built on conda's plugin API, environment lookup, and installed package records. It does not bundle pixi-skills source code.
 
-The projects share an installed package layout, but their discovery and validation rules differ. See {doc}`agent-discovery` for compatibility details and {doc}`../reference/skill-format` for the requirements conda-skills checks.
+Pixi-skills and conda-skills both find skills under `share/agent-skills/`, the layout used by skill-forge. Their discovery and validation rules differ. See {doc}`agent-discovery` for compatibility details.
 
 The {doc}`../proposals/skill-packages` draft proposes documenting a shared packaging convention. It credits this work as its starting point and leaves unresolved differences for discussion with the maintainers. It is not an official conda specification.
 
-## Complementary projects
+## Skills bundled with libraries
 
-- pixi-skills makes the package-manager approach available to Pixi users.
-- skill-forge provides examples and recipes for packaging skills.
-- conda-skills applies the approach to conda environments and the conda Python plugin ecosystem.
+[Library Skills](https://library-skills.io/create/) lets authors ship instructions with each library release. [FastAPI](https://github.com/fastapi/fastapi/pull/14982) and [Streamlit](https://github.com/streamlit/streamlit/pull/14745) include skill directories inside their Python packages.
+
+The Library Skills CLI reads Python distribution metadata and also supports Node.js packages. Conda-skills recognizes the Python layout when a conda package records the header. It can list these skills alongside standalone ones without installing the Library Skills CLI. See {doc}`../reference/skill-format` for both paths and {doc}`skill-safety` before using both tools in one project.
 
 See {doc}`../how-to/create-a-skill` to start writing a skill, and {doc}`skill-safety` for the separate question of whether to trust its instructions.

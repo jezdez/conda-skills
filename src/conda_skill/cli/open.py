@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 def execute(skill: Skill) -> None:
     """Request the OS file manager for a skill directory, never a packaged file."""
-    _validate_directory(skill.path, skill.path.parents[2])
+    _validate_directory(skill.path, skill.prefix)
     path = skill.path.resolve(strict=True)
     if not path.is_dir():
         raise ValueError(f"Skill is not a directory: {path}")

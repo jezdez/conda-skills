@@ -9,7 +9,9 @@ from conda_skill.skills import Skill
 
 
 def test_skill_is_immutable(tmp_path: Path) -> None:
-    skill = Skill("example", "Example instructions", tmp_path, "example-package", "1.0")
+    skill = Skill(
+        "example", "Example instructions", tmp_path, "example-package", "1.0", tmp_path
+    )
     with pytest.raises(FrozenInstanceError):
         skill.name = "changed"
 
@@ -51,5 +53,5 @@ def test_loading_and_authoring_share_metadata_validation(
         if skeleton:
             Skill.create_skeleton(name, description, tmp_path)
         else:
-            Skill(name, description, tmp_path, "example-package", "1.0")
+            Skill(name, description, tmp_path, "example-package", "1.0", tmp_path)
     assert list(tmp_path.iterdir()) == []

@@ -12,8 +12,9 @@ from conda_skill.skills import discover
 
 
 @pytest.mark.parametrize("platform", ["darwin", "linux", "win32"])
+@pytest.mark.parametrize("name", ["example", "fastapi"])
 def test_open_uses_file_manager_for_directory(
-    prefix: Path, render_cli, monkeypatch, platform: str
+    prefix: Path, bundled_skill: Path, render_cli, monkeypatch, platform: str, name: str
 ) -> None:
     calls = []
 
@@ -29,9 +30,11 @@ def test_open_uses_file_manager_for_directory(
     monkeypatch.setattr(open_command.sys, "platform", platform)
     monkeypatch.setattr(open_command.subprocess, "run", run)
     monkeypatch.setattr(open_command.os, "startfile", startfile, raising=False)
-    result = json.loads(render_cli("open", "example", "-p", str(prefix), "--json"))
-    path = str(prefix / "share/agent-skills/example")
-    assert result == {"name": "example", "path": path, "opened": True}
+    result = json.loads(render_cli("open", name, "-p", str(prefix), "--json"))
+    path = str(
+        bundled_skill if name == "fastapi" else prefix / "share/agent-skills/example"
+    )
+    assert result == {"name": name, "path": path, "opened": True}
     expected = {
         "darwin": ["open", "-a", "Finder", path],
         "linux": ["xdg-open", path],

@@ -8,9 +8,7 @@ A skill is a set of instructions for an AI coding agent. It usually lives in a t
 
 The open [Agent Skills specification](https://agentskills.io/specification) defines the format: a directory with `SKILL.md`, metadata, and instructions.
 
-Your agent reads those instructions to help with a task. Installing a skill package does not change the agent's model or install the library it describes unless the package declares that dependency.
-
-Conda-skills lets you get skills through conda packages and make them available to your agent. You choose which instructions to use in each project.
+You can install a standalone skill or use one that ships with a library such as FastAPI. Run `conda skill list` to see which skills your environment provides. You choose which instructions to use in each project.
 
 Inspired by Pavel Zwerschke's [pixi-skills](https://github.com/pavelzw/pixi-skills) and [skill-forge](https://github.com/pavelzw/skill-forge), this project brings the same approach to conda's Python stack. See {doc}`explanation/prior-art` for the background.
 

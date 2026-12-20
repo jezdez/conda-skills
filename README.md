@@ -9,6 +9,8 @@
 
 `conda skill` makes skills from conda packages available to your agent through directory links in a project or your home directory. Conda manages the package versions. You choose which skills to use.
 
+The development version also finds [Library Skills](https://library-skills.io/create/) bundled with Python packages such as FastAPI. Install from a checkout and run `conda skill list` to see both bundled and standalone skills. See [Use an installed skill](docs/how-to/use-an-installed-skill.md) for a FastAPI example.
+
 Inspired by Pavel Zwerschke's [pixi-skills](https://github.com/pavelzw/pixi-skills) and [skill-forge](https://github.com/pavelzw/skill-forge), conda-skills brings the same package-manager approach to conda's Python stack. See [prior art](https://jezdez.github.io/conda-skills/explanation/prior-art/) for the background and shared conventions.
 
 Requires Python 3.11 or newer and conda 26.9 or newer. Install conda through a conda distribution, not PyPI.

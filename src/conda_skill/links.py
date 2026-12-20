@@ -5,6 +5,7 @@ import stat
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from conda.base.constants import PREFIX_MAGIC_FILE
 from conda.exceptions import CondaError
 
 from .skills import _validate_name, discover
@@ -76,14 +77,19 @@ def unlink(name: str, root: Path, backend: str, *, force: bool = False) -> bool:
         try:
             source = target.resolve(strict=True)
             recorded = target.parent / raw_target
-            if recorded.parts[-3:] != ("share", "agent-skills", name):
-                raise ValueError(
-                    "Target does not match the packaged skill layout and name"
-                )
-            skills = discover(recorded.parents[2])
+            # Keep the recorded path through any package-owned directory symlinks.
+            prefix = next(
+                (p for p in recorded.parents if (p / PREFIX_MAGIC_FILE).is_file()),
+                None,
+            )
+            if prefix is None:
+                raise ValueError("Target is outside a conda environment")
+            relative = recorded.relative_to(prefix)
             if not any(
-                skill.name == name and skill.path.resolve(strict=True) == source
-                for skill in skills
+                skill.name == name
+                and skill.path.relative_to(skill.prefix) == relative
+                and skill.path.resolve(strict=True) == source
+                for skill in discover(prefix)
             ):
                 raise ValueError("No package records own the target skill header")
         except (

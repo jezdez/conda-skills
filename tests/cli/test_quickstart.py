@@ -47,6 +47,15 @@ def batch_prefix(prefix: Path) -> Path:
     return prefix
 
 
+def test_quickstart_links_both_layouts(
+    interactive, prefix: Path, bundled_skill: Path, tmp_path: Path
+) -> None:
+    interactive(["link", "all", "claude", "project", "y"], "-p", str(prefix))
+    directory = tmp_path / ".claude/skills"
+    assert (directory / "example").resolve() == prefix / "share/agent-skills/example"
+    assert (directory / "fastapi").resolve() == bundled_skill
+
+
 @pytest.mark.parametrize("choice", ["1 2", "1,2", "1, 2 1,2", "all"])
 def test_quickstart_links_selected_batch(
     interactive, batch_prefix: Path, tmp_path: Path, choice: str
