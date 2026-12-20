@@ -38,6 +38,78 @@ def test_package_owned_discovery(prefix: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    "bundled_skill",
+    ["Lib/site-packages", "lib/python3.13t/site-packages"],
+    indirect=True,
+)
+def test_bundled_skill_uses_recorded_site_packages(
+    prefix: Path, bundled_skill: Path
+) -> None:
+    record = prefix / "conda-meta/fastapi-core-1.0-0.json"
+    data = json.loads(record.read_text())
+    site = bundled_skill.parents[3]
+    for path in (
+        site / "fastapi/.agents/meta-skill/fastapi",
+        site / "fastapi/.agents/skills/group/nested",
+        prefix / "other/site-packages/pkg/.agents/skills/other",
+    ):
+        data["files"].append((path / "SKILL.md").relative_to(prefix).as_posix())
+    record.write_text(json.dumps(data))
+    shutil.copytree(bundled_skill, site / "untracked/.agents/skills/fastapi")
+    standalone, bundled = discover(prefix)
+    assert standalone.name == "example"
+    assert bundled.path == bundled_skill
+    assert bundled.package == "fastapi-core"
+    assert bundled.read_file("references/guide.md") == "API guide\n"
+
+
+def test_bundled_skill_requires_python_record(
+    prefix: Path, bundled_skill: Path
+) -> None:
+    (prefix / "conda-meta/python-3.13.1-0.json").unlink()
+    assert [skill.name for skill in discover(prefix)] == ["example"]
+
+
+def test_bundled_skill_name_must_match(prefix: Path, bundled_skill: Path) -> None:
+    (bundled_skill / "SKILL.md").write_text("---\nname: wrong\n---\n")
+    with pytest.raises(ValueError, match="name must match"):
+        discover(prefix)
+
+
+def test_bundled_skill_rejects_escaping_link(prefix: Path, bundled_skill: Path) -> None:
+    (bundled_skill / "outside").symlink_to(prefix, target_is_directory=True)
+    with pytest.raises(ValueError, match="escaping link"):
+        discover(prefix)
+
+
+@pytest.mark.parametrize("invalid", ["..", r"bad\path", "C:other"])
+def test_bundled_skill_rejects_unsafe_package_path(
+    prefix: Path, bundled_skill: Path, invalid: str
+) -> None:
+    record = prefix / "conda-meta/fastapi-core-1.0-0.json"
+    data = json.loads(record.read_text())
+    data["files"][0] = data["files"][0].replace("/fastapi/", f"/{invalid}/", 1)
+    record.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="Invalid skill path"):
+        discover(prefix)
+
+
+def test_duplicate_bundled_skill_reports_both_sources(
+    prefix: Path, bundled_skill: Path
+) -> None:
+    standalone = prefix / "share/agent-skills/fastapi"
+    shutil.copytree(bundled_skill, standalone)
+    record = prefix / "conda-meta/agent-skill-example-1.0-0.json"
+    data = json.loads(record.read_text())
+    data["files"].append("share/agent-skills/fastapi/SKILL.md")
+    record.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="Duplicate skill 'fastapi'") as error:
+        discover(prefix)
+    assert f"agent-skill-example ({standalone})" in str(error.value)
+    assert f"fastapi-core ({bundled_skill})" in str(error.value)
+
+
+@pytest.mark.parametrize(
     "metadata,message",
     [
         ({"name": "other", "description": "Guidance"}, "name must match"),
@@ -140,7 +212,7 @@ def test_duplicate_package_ownership_rejected(prefix: Path) -> None:
     (prefix / "conda-meta/other-skill-package-1.0-0.json").write_text(
         json.dumps(record), encoding="utf-8"
     )
-    with pytest.raises(ValueError, match="Multiple packages own skill 'example'"):
+    with pytest.raises(ValueError, match="Duplicate skill 'example'"):
         discover(prefix)
 
 
@@ -158,7 +230,9 @@ def test_load_skill_directory(prefix: Path, text: str) -> None:
     (path / "SKILL.md").write_bytes(text.encode("utf-8"))
     [record] = PrefixData(prefix, interoperability=False).iter_records()
     skill = Skill.from_directory(path, record, prefix=prefix)
-    assert skill == Skill("example", "Guidance", path, "agent-skill-example", "1.0")
+    assert skill == Skill(
+        "example", "Guidance", path, "agent-skill-example", "1.0", prefix
+    )
 
 
 @pytest.mark.parametrize(

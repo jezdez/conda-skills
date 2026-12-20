@@ -51,6 +51,49 @@ def test_installed_cli_uses_configured_json(prefix: Path, run_cli) -> None:
     assert json.loads(result.stdout)[0]["name"] == "example"
 
 
+def test_installed_bundled_skill(
+    prefix: Path, bundled_skill: Path, tmp_path: Path, run_cli
+) -> None:
+    env = {
+        "CONDA_ENVS_PATH": str(prefix.parent),
+        "CONDA_PREFIX": str(tmp_path / "other"),
+    }
+    source = ("-n", prefix.name, "--json")
+    listed = run_cli("list", *source, env=env)
+    assert listed.returncode == 0, listed.stderr
+    standalone, bundled = json.loads(listed.stdout)
+    assert standalone["name"] == "example"
+    assert bundled == {
+        "name": "fastapi",
+        "description": "Build an API.",
+        "package": "fastapi-core",
+        "version": "1.0",
+        "path": str(bundled_skill),
+    }
+    preview = run_cli(
+        "inspect", "fastapi", "--file", "references/guide.md", *source, env=env
+    )
+    assert preview.returncode == 0, preview.stderr
+    assert json.loads(preview.stdout) == {
+        **bundled,
+        "file": "references/guide.md",
+        "kind": "text",
+        "content": "API guide\n",
+    }
+    linked = run_cli("link", "fastapi", *source, env=env)
+    assert linked.returncode == 0, linked.stderr
+    target = tmp_path / ".agents/skills/fastapi"
+    assert target.resolve() == bundled_skill
+    assert (target / "references/guide.md").read_text() == "API guide\n"
+    removed = run_cli(
+        "unlink", "fastapi", "--json", env={"CONDA_PREFIX": str(tmp_path / "another")}
+    )
+    assert removed.returncode == 0, removed.stderr
+    assert json.loads(removed.stdout) == {"name": "fastapi", "removed": True}
+    assert not target.is_symlink()
+    assert (bundled_skill / "SKILL.md").is_file()
+
+
 @pytest.mark.parametrize("backend", ["agents", "claude"])
 @pytest.mark.parametrize("json_from_env", [False, True])
 def test_cli_roundtrip(

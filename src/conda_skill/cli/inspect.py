@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
 from pathlib import PurePosixPath
 from typing import TYPE_CHECKING
 
@@ -19,7 +18,7 @@ if TYPE_CHECKING:
 
 def execute(skill: Skill, file: str | None = None) -> None:
     """Show installed metadata and files, or one bounded file without executing it."""
-    metadata = {**asdict(skill), "path": str(skill.path)}
+    metadata = skill.metadata()
     console = Console(markup=False, highlight=False)
     if file is not None:
         content = skill.read_file(file)

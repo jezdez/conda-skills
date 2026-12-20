@@ -1,6 +1,6 @@
 # Use an installed skill
 
-Use this guide when a conda environment already contains a skill package and `conda skill --help` works. If you are trying skills for the first time, start with {doc}`../tutorials/skill-forge`.
+Start with {doc}`installation` if `conda skill --help` is unavailable. You can use a standalone skill package or a skill bundled with a Python library.
 
 ## Find and review it
 
@@ -133,20 +133,32 @@ Use the original backend and scope. `--force` skips source verification only. It
 
 These conda commands work the same way in PowerShell and POSIX shells. Creating a directory link on Windows requires Developer Mode or suitable privileges. Do not substitute recursive filesystem deletion for unlinking.
 
-## Advanced: select a separate source
+## Use FastAPI's bundled skill from another environment
 
-To keep skill packages in another environment without activating it, override the source on `list` and `link`. For an existing environment named `skill-env`, run:
+FastAPI ships its own [Library Skill](https://library-skills.io/create/). To try this unreleased feature, {ref}`install conda-skills from a checkout <install-an-unpublished-checkout>`.
 
-```sh
-conda skill list -n skill-env
-```
-
-Review the files at the reported path, then link the chosen skill:
+Run these commands from your project directory. If you already have FastAPI in a conda environment, skip the first command and substitute that environment's name for `web`.
 
 ```sh
-conda skill link review-notes -n skill-env
+conda create -n web --override-channels -c conda-forge fastapi
+conda skill list -n web
+conda skill inspect fastapi -n web
+conda skill inspect fastapi -n web --file SKILL.md
 ```
 
-Use `-p /path/to/environment` instead of `-n skill-env` to select by path. The same overrides work for quickstart's installed-skill branch. Keep the plugin in the environment that owns conda. The separate source does not need its own plugin or Python installation. Unlinking still uses only the destination name, backend, and scope, with no source override.
+Look for the skill named `fastapi`. On conda-forge, `fastapi` depends on `fastapi-core`, which owns the skill files. Review the instructions and supporting files before linking. You can leave your current environment active.
 
-See {doc}`../reference/commands` for all options, and {doc}`../demos` for a recording of this sequence.
+```sh
+conda skill link fastapi -n web
+conda skill status
+```
+
+The link points into `web`. To stop sharing the skill with this project, leave FastAPI installed and remove just the link.
+
+```sh
+conda skill unlink fastapi
+```
+
+`unlink` finds the source environment from the link itself. For commands that take `-n`, including `quickstart`, you can use `-p /path/to/environment` instead. Keep the plugin in the environment that runs conda.
+
+See {doc}`../reference/commands` for all options and {doc}`../demos` for recordings with standalone skills.

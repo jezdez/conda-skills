@@ -16,7 +16,7 @@ For a checkout, run `conda pypi install -n base -e .` from its root, substitutin
 
 Use `conda skill list -p <source-prefix>` to make the source explicit. Check that the intended package was installed in that prefix with `conda list -p <source-prefix>`.
 
-Conda's package record must contain the exact path `share/agent-skills/<name>/SKILL.md`. A manually copied directory or pip-only installation is not enough. Compare your installed layout and recipe with {doc}`package-a-skill`. To inspect project links instead of source skills, use `status` rather than `list`.
+Check that a conda package records the header in one of the {doc}`supported layouts <../reference/skill-format>`. For a bundled skill, check the Python package in the selected environment. Some library releases omit skills. A manually copied directory or pip-only installation is not enough. Use `status` to inspect existing project links.
 
 Discovery fails if a package contains malformed frontmatter, two packages claim the same skill, or a skill path escapes its environment. Correct or replace the source package through conda before retrying.
 

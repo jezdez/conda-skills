@@ -1,20 +1,20 @@
 # How agents find skills
 
-Conda installs a skill package into an environment. Conda-skills finds its recorded files and creates a link in your project or home directory. Your agent then decides whether and how to load those instructions.
+Conda installs skills in an environment, either on their own or with a library. You choose which skills to link into your project or home directory. Your agent decides whether and how to load those instructions.
 
 ## From package to skill
 
-For example, package `agent-skill-polars` version `0.0.8` supplies the skill named `polars`. Use the package name with conda's package commands and the skill name with `conda skill link`. The version shown by `conda skill list` comes from the package record, not the library or instruction text.
+For example, package `agent-skill-polars` version `0.0.8` supplies the skill named `polars`. Use the package name with conda's package commands and the skill name with `conda skill link`. The version shown by `conda skill list` comes from the owning conda package.
 
-Conda records installed package files in `conda-meta/`. The plugin looks for recorded headers at `share/agent-skills/<name>/SKILL.md` and checks the name, description, duplicate ownership, and filesystem containment. It ignores untracked directories. One package can supply several skills, and the `agent-skill-` package prefix is a convention rather than a requirement. See {doc}`../reference/skill-format` for the exact rules.
+Conda records installed files in `conda-meta/`. The plugin checks those records for headers under `share/agent-skills/` and in Python packages that follow the Library Skills convention. A package can supply several skills. See {doc}`../reference/skill-format` for the exact paths and validation rules.
 
 Creating a skeleton with `init` or copying `SKILL.md` into a checkout does not make it discoverable through this plugin. Neither does a pip-only installation. Installing the plugin through conda-pypi is a separate operation from packaging skill headers at the required paths.
 
 ## Which environment supplies the files?
 
-Install the plugin in the environment that runs conda, commonly `base`. In a standard initialized shell, activation changes the active environment while the `conda` shell function continues to call the base conda executable. The active environment can therefore supply skills without needing its own Python or plugin installation.
+Install the plugin in the environment that runs conda, commonly `base`. In a standard initialized shell, activation changes the active environment while the `conda` shell function continues to call the base conda executable. The source environment can supply standalone skills without its own Python installation.
 
-`list` and `link` use conda's default target, normally the active environment or base. Quickstart's installed-skill branch uses the same default. To read from a separate source without activating it, pass `-n NAME` or `-p PREFIX`. The source must already exist. These commands do not download packages, create environments, or search all environments.
+`list`, `inspect`, `open` and `link` use conda's default target, normally the active environment or base. Quickstart uses the same default for installed skills. To read from a separate source without activating it, pass `-n NAME` or `-p PREFIX`. The source must already exist. These commands do not download packages, create environments, or search all environments.
 
 `unlink` is independent of the active environment and accepts no source-selection flags. It follows the destination symlink's target and verifies that it matches a recorded conda skill, without scanning the environment registry. An absent destination needs no source lookup. Broken or unverifiable targets require inspection and explicit `--force`. See {doc}`../how-to/troubleshooting`.
 

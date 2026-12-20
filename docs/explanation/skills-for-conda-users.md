@@ -47,7 +47,7 @@ flowchart TD
     link -->|"Read by a compatible client"| agent["Your coding agent"]
 ```
 
-Conda installs the files under `share/agent-skills/NAME/` and manages their package version and dependencies. After reviewing them, run `conda skill link NAME` from your project root. The link points to the installed directory without copying it. Your agent controls whether to load the instructions and which tools it may use.
+Conda manages the version and dependencies of the package that supplies a skill. Standalone skills live under `share/agent-skills/NAME/`. Some Python libraries, including FastAPI, ship skills inside their own package directories. Use `conda skill list` to find both. After reviewing a skill, run `conda skill link NAME` from your project root. The link points to the installed directory without copying it. Your agent controls whether to load the instructions and which tools it may use.
 
 By default, the link goes in `.agents/skills/` under the current directory. This is a shared directory convention, not a product named "Agents". The Claude-specific option uses `.claude/skills/`. Check which path your agent supports.
 

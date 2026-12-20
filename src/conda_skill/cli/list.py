@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
 from typing import TYPE_CHECKING
 
 from conda.base.context import context
@@ -16,12 +15,7 @@ if TYPE_CHECKING:
 def execute(skills: list[Skill]) -> None:
     """Print discovered skills as a table or one JSON array."""
     if context.json:
-        print(
-            json.dumps(
-                [{**asdict(skill), "path": str(skill.path)} for skill in skills],
-                ensure_ascii=True,
-            )
-        )
+        print(json.dumps([skill.metadata() for skill in skills], ensure_ascii=True))
     elif not skills:
         Console(markup=False, highlight=False).print("No package-owned skills found.")
     else:

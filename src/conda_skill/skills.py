@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Self
 
+from conda.common.path import get_python_site_packages_short_path
 from conda.common.serialize import yaml
 from conda.core.prefix_data import PrefixData
 from ruamel.yaml.error import YAMLError
@@ -31,15 +32,26 @@ class Skill:
     path: Path
     package: str
     version: str
+    prefix: Path
 
     def __post_init__(self) -> None:
         """Reject invalid metadata when constructing an installed skill."""
         _validate_metadata(self.name, self.description)
 
+    def metadata(self) -> dict[str, str]:
+        """Return the public fields shared by list and inspect."""
+        return {
+            "name": self.name,
+            "description": self.description,
+            "path": str(self.path),
+            "package": self.package,
+            "version": self.version,
+        }
+
     def files(self) -> list[tuple[str, str]]:
         """List relative paths and entry types in tree order without following links."""
         root = self.path.resolve(strict=True)
-        if not root.is_relative_to(self.path.parents[2].resolve(strict=True)):
+        if not root.is_relative_to(self.prefix.resolve(strict=True)):
             raise ValueError(f"Skill escapes environment: {self.path}")
         result: list[tuple[str, str]] = []
         pending = sorted(root.iterdir(), key=lambda path: path.name, reverse=True)
@@ -74,7 +86,7 @@ class Skill:
             or any(part in {"", ".", ".."} for part in relative.split("/"))
         ):
             raise ValueError(f"Expected a skill-relative file path: {relative!r}")
-        return _read_file(self.path, relative, prefix=self.path.parents[2])
+        return _read_file(self.path, relative, prefix=self.prefix)
 
     @staticmethod
     def create_skeleton(name: str, description: str, root: Path) -> Path:
@@ -158,7 +170,12 @@ class Skill:
         if not isinstance(metadata, dict) or metadata.get("name") != path.name:
             raise ValueError(f"Skill name must match its directory: {path}")
         return cls(
-            path.name, metadata.get("description"), path, record.name, record.version
+            path.name,
+            metadata.get("description"),
+            path,
+            record.name,
+            record.version,
+            prefix,
         )
 
 
@@ -249,18 +266,38 @@ def discover(prefix: Path) -> list[Skill]:
     prefix = prefix.resolve()
     data = PrefixData(prefix, interoperability=False)
     data.assert_environment()
+    python = data.get("python", None)
+    site_packages = None
+    if python is not None:
+        site_packages = (
+            python.python_site_packages_path
+            or get_python_site_packages_short_path(python.version)
+        )
+
     skills: dict[str, Skill] = {}
     for record in data.iter_records():
         for filename in record.files:
-            parts = PurePosixPath(filename).parts
-            if len(parts) != 4 or parts[:2] != ("share", "agent-skills"):
+            if not filename.endswith("/SKILL.md"):
                 continue
-            if parts[3] != "SKILL.md":
-                continue
-            name = parts[2]
-            path = prefix / "share/agent-skills" / name
-            skill = Skill.from_directory(path, record, prefix=prefix)
-            if name in skills:
-                raise ValueError(f"Multiple packages own skill {name!r}")
-            skills[name] = skill
+            root = PurePosixPath(filename).parent
+            if root.parent.parts != ("share", "agent-skills"):
+                if not site_packages or not root.is_relative_to(site_packages):
+                    continue
+                parts = root.relative_to(site_packages).parts
+                if len(parts) != 4 or parts[1:3] != (".agents", "skills"):
+                    continue
+            if (
+                root.is_absolute()
+                or ".." in root.parts
+                or "\\" in filename
+                or ":" in filename
+            ):
+                raise ValueError(f"Invalid skill path: {filename}")
+            skill = Skill.from_directory(prefix / root, record, prefix=prefix)
+            if previous := skills.get(skill.name):
+                raise ValueError(
+                    f"Duplicate skill {skill.name!r}: {previous.package} "
+                    f"({previous.path}) and {skill.package} ({skill.path})"
+                )
+            skills[skill.name] = skill
     return [skills[name] for name in sorted(skills)]

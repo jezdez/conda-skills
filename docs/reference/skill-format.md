@@ -10,17 +10,20 @@ The [Agent Skills specification](https://agentskills.io/specification) defines t
 
 Conda-skills checks required metadata and filesystem containment, but it is not a complete specification validator. It does not validate optional fields or interpret their meaning. In particular, a skill's `allowed-tools` field does not grant permissions through this plugin. The checks below also restrict names to ASCII and reject Windows device names for portability.
 
-The installed path `share/agent-skills/` is a package-distribution convention shared with pixi-skills and skill-forge, not a requirement of the Agent Skills specification. Likewise, `.agents/skills/` and `.claude/skills/` are client discovery conventions. Refer to the specification for authoring rules and your agent's documentation for supported fields and behavior.
-
 ## Installed layout and ownership
 
-Each candidate header must be recorded in an installed conda package at:
+Conda-skills checks the selected environment's conda package records for two layouts.
 
-```text
-share/agent-skills/NAME/SKILL.md
-```
+| Layout | Recorded header |
+|---|---|
+| Shared with pixi-skills and skill-forge | `share/agent-skills/<name>/SKILL.md` |
+| [Library Skills](https://library-skills.io/create/) bundled with Python packages | `<site-packages>/<package>/.agents/skills/<name>/SKILL.md` |
 
-Untracked directories are ignored. A selected environment must not have multiple package records claiming the same skill name. A package may contain more than one skill.
+Each placeholder except `<site-packages>` represents one directory. The environment's `python` record supplies the path to `site-packages`. If the record omits the path, conda-skills uses conda's default for that Python version and platform. Environments without Python can still supply skills under `share/agent-skills/`.
+
+For example, the conda package `fastapi-core` records `fastapi/.agents/skills/fastapi/SKILL.md` under `site-packages`. The library's copy lives inside the environment. Only an explicit link makes it available in a project's `.agents/skills/` or `.claude/skills/` directory.
+
+Untracked files and pip-only installations are ignored. One package can supply several skills. If the same skill name occurs twice, even across layouts, discovery stops and reports both packages and paths.
 
 The skill root and header must resolve inside the source environment. Companion files must remain inside the resolved skill root, including when they are symlinks. The entire directory is linked into the agent's skill directory so relative references to companion files keep working.
 

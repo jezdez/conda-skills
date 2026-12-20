@@ -14,7 +14,7 @@ Conda packages record a version and file list. Conda-skills lets several project
 
 ## Is this another skill format?
 
-No. The instructions use the Agent Skills format. The installed package layout follows the conventions shared with pixi-skills and skill-forge. Conda-skills adds checks for package ownership, required metadata, and filesystem containment, but it is not a complete specification validator.
+No. The instructions use the Agent Skills format. Conda-skills recognizes the layout shared with pixi-skills and skill-forge and the Library Skills layout for Python packages. It checks package ownership, required metadata and filesystem containment. It does not validate the full specification.
 
 See {doc}`../reference/skill-format` for the exact checks and {doc}`prior-art` for the projects behind the approach.
 

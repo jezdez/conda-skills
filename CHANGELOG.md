@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Discover Library Skills bundled with conda-installed Python packages. You can inspect, link and unlink them with the same commands as standalone skills. Duplicate names now report both packages and paths.
+
 ## 0.2.2 - 2026-11-07
 
 - Require the full reusable test workflow to succeed before release builds, signing, or publication. Tag pushes no longer start an independent test run that races with publication.
